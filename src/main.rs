@@ -1,5 +1,6 @@
 #![cfg_attr(not(test), windows_subsystem = "windows")]
 mod gsi;
+mod presence;
 mod rpc;
 mod server;
 mod steam;
@@ -16,7 +17,15 @@ use std::{
 };
 
 #[derive(Clone, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
 struct Settings {
+    profile: bool,
+    stage: bool,
+    session: bool,
+    share_server: bool,
+    show_idle: bool,
+    idle_minutes: u32,
+    icons: bool,
     enabled: bool,
     fields: [bool; 8],
     server: String,
@@ -25,6 +34,13 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             enabled: true,
+            profile: true,
+            stage: true,
+            session: true,
+            share_server: false,
+            show_idle: false,
+            idle_minutes: 5,
+            icons: true,
             fields: [true, true, true, false, true, true, false, false],
             server: String::new(),
         }
@@ -122,8 +138,57 @@ fn worker(home: PathBuf, mut prefs: Settings, rx: Receiver<Settings>, tx: Sender
             v.start = start;
             v.source = "Steam".into();
             let mut fields = vec![];
+            if prefs.enabled && prefs.profile {
+                if let Some(text) = presence::fetch(id, &v.name) {
+                    fields = presence::parse(id, &text, &prefs);
+                    v.source = "Steam profile".into();
+                    #[cfg(test)]
+                    println!("Detected fields {:?}", fields);
+                }
+            }
             if let Some(data) = feed.read(id) {
-                fields = gsi::details(id, &data, &prefs.fields);
+                if prefs.stage {
+                    let phase = match id {
+                        730 if data["player"]["activity"] == "menu" => Some("Main menu"),
+                        730 if data["map"]["name"].is_string() => Some("In game"),
+                        570 if data["map"]["game_state"]
+                            == "DOTA_GAMERULES_STATE_HERO_SELECTION" =>
+                        {
+                            Some("Hero selection")
+                        }
+                        570 if data["map"]["game_state"] == "DOTA_GAMERULES_STATE_PRE_GAME" => {
+                            Some("Pre-game")
+                        }
+                        570 if data["map"]["game_state"] == "DOTA_GAMERULES_STATE_POST_GAME" => {
+                            Some("Post-game")
+                        }
+                        570 if data["map"]["game_state"]
+                            == "DOTA_GAMERULES_STATE_GAME_IN_PROGRESS" =>
+                        {
+                            Some("In game")
+                        }
+                        _ => None,
+                    };
+                    if let Some(s) = phase {
+                        fields.retain(|f| {
+                            !matches!(
+                                f.as_str(),
+                                "Main menu"
+                                    | "Hub"
+                                    | "Lobby"
+                                    | "Loading"
+                                    | "Matchmaking"
+                                    | "In game"
+                            )
+                        });
+                        fields.insert(0, s.into());
+                    }
+                }
+                for detail in gsi::details(id, &data, &prefs.fields) {
+                    if !fields.iter().any(|f| f.eq_ignore_ascii_case(&detail)) {
+                        fields.push(detail)
+                    }
+                }
                 v.source = "Game State Integration".into()
             }
             if id == 252490
@@ -151,7 +216,10 @@ fn worker(home: PathBuf, mut prefs: Settings, rx: Receiver<Settings>, tx: Sender
                     v.source = "Steam · server unavailable".into()
                 }
             }
-            activity = rpc::payload(id, &v.name, &fields, start, prefs.fields[4], true);
+            if prefs.show_idle && presence::idle(prefs.idle_minutes) {
+                fields.insert(0, "AFK".into())
+            }
+            activity = rpc::payload(id, &v.name, &fields, start, prefs.fields[4], prefs.icons);
             v.details = activity["state"].as_str().unwrap_or("").into();
         } else {
             last = 0

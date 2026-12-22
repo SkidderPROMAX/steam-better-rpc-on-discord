@@ -2,6 +2,25 @@ use std::{collections::BTreeMap, fs, path::PathBuf, time::Duration};
 use winreg::{enums::HKEY_CURRENT_USER, RegKey};
 
 pub type Library = BTreeMap<u32, (String, PathBuf)>;
+pub fn icon(id: u32) -> Option<String> {
+    let root: String = steam()?.get_value("SteamPath").ok()?;
+    let dir = PathBuf::from(root)
+        .join("appcache/librarycache")
+        .join(id.to_string());
+    let hash = fs::read_dir(dir)
+        .ok()?
+        .flatten()
+        .filter_map(|f| {
+            let file = f.file_name().into_string().ok()?;
+            let hash = file.strip_suffix(".jpg")?;
+            (hash.len() == 40 && hash.bytes().all(|c| c.is_ascii_hexdigit()))
+                .then(|| hash.to_owned())
+        })
+        .next()?;
+    Some(format!(
+        "https://shared.fastly.steamstatic.com/community_assets/images/apps/{id}/{hash}.jpg"
+    ))
+}
 fn steam() -> Option<RegKey> {
     RegKey::predef(HKEY_CURRENT_USER)
         .open_subkey(r"Software\Valve\Steam")

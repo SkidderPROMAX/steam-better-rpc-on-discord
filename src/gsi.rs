@@ -119,7 +119,7 @@ pub fn details(id: u32, v: &Value, flags: &[bool]) -> Vec<String> {
         }
     }
     if flags[1] {
-        if let Some(s) = m[if dota { "game_state" } else { "mode" }].as_str() {
+        if let Some(s) = m["mode"].as_str() {
             out.push(
                 s.trim_start_matches("DOTA_GAMERULES_STATE_")
                     .replace('_', " ")

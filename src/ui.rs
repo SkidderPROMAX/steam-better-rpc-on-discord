@@ -80,7 +80,8 @@ impl eframe::App for Window {
  let text=|y,s:&str,size,c|{p.with_clip_rect(Rect::from_min_max(r.min,r.max-vec2(180.,0.))).text(r.min+vec2(24.,y),Align2::LEFT_CENTER,s,FontId::proportional(size),c);};
  text(30.,if v.status.is_empty(){"Connecting…"}else{&v.status},15.,if v.live{MINT}else{DIM});
  text(78.,if v.id==0{"Waiting for a game"}else{&v.name},30.,WHITE);
- text(115.,if v.id==0{"Launch a game in Steam to get started."}else if !self.prefs.enabled{"Sharing is paused."}else if v.details.is_empty(){"Basic Steam activity"}else{&v.details},15.,WHITE);
+ text(107.,if v.id==0{"Launch a game in Steam to get started."}else if !self.prefs.enabled{"Sharing is paused."}else{"Better Steam RPC"},15.,WHITE);
+ if self.prefs.enabled{text(131.,&v.details,14.,MINT);}
  if v.id!=0{let elapsed=now().saturating_sub(v.start);let timer=if self.prefs.fields[4]{format!("    /    {:02}:{:02}:{:02}",elapsed/3600,elapsed/60%60,elapsed%60)}else{String::new()};text(155.,&format!("{}    /    App {}{}",v.source,v.id,timer),13.,DIM);}
  ui.add_space(16.);
  card().show(ui,|ui|{
@@ -100,10 +101,16 @@ impl eframe::App for Window {
  ui.add_space(12.);
  let q=self.search.to_lowercase();
  for (id,name) in &v.games{if !name.to_lowercase().contains(&q)&&!id.to_string().contains(&q){continue}
- ui.horizontal(|ui|{ui.set_min_height(38.);ui.label(label(name,15.,if *id==v.id{MINT}else{WHITE}));ui.label(label(id.to_string(),12.,DIM));ui.with_layout(Layout::right_to_left(Align::Center),|ui|{ui.label(label(match id{730|570=>"Game State Integration",252490=>"Optional server monitor",_=>"Basic presence"},13.,DIM));});});ui.separator();}
+ ui.horizontal(|ui|{ui.set_min_height(38.);ui.label(label(name,15.,if *id==v.id{MINT}else{WHITE}));ui.label(label(id.to_string(),12.,DIM));ui.with_layout(Layout::right_to_left(Align::Center),|ui|{ui.label(label(match id{730|570=>"Game State Integration",252490=>"Optional server monitor",4000=>"Steam profile + map",_=>"Steam activity"},13.,DIM));});});ui.separator();}
  if v.games.is_empty(){ui.label("No Steam manifests found yet.");}
  });},
- _=>{card().show(ui,|ui|{ui.set_width(ui.available_width());ui.label(label("Discovery",19.,WHITE));ui.add_space(10.);
+ _=>{card().show(ui,|ui|{ui.set_width(ui.available_width());ui.label(label("Steam profile & activity",19.,WHITE));ui.add_space(10.);
+ let p=&mut self.prefs;
+ for (setting,title) in [(&mut p.profile,"Read public Steam activity"),(&mut p.icons,"Square game icon"),(&mut p.stage,"Menu, hub, lobby or in game"),(&mut p.session,"Solo, local or online multiplayer"),(&mut p.share_server,"Share server names from Steam"),(&mut p.show_idle,"Show AFK after inactivity")]{
+ ui.horizontal(|ui|{ui.set_min_height(31.);ui.label(label(title,15.,WHITE));ui.with_layout(Layout::right_to_left(Align::Center),|ui|toggle(ui,setting));});}
+ if p.show_idle{ui.add(Slider::new(&mut p.idle_minutes,1..=60).text("minutes without Windows input"));}
+ ui.label(label("Steam Community receives your Steam account ID to check public activity. Only recognized details are shared. Controller input may not reset AFK.",13.,DIM));
+ ui.add_space(15.);ui.label(label("Discovery & servers",19.,WHITE));
  for (i,title) in [(5,"Look up missing names on the Steam Store"),(6,"Share monitored Rust server name"),(7,"Share monitored Rust server population")]{
  ui.horizontal(|ui|{ui.set_min_height(38.);ui.label(label(title,15.,WHITE));ui.with_layout(Layout::right_to_left(Align::Center),|ui|toggle(ui,&mut self.prefs.fields[i]));});}
  ui.add_space(12.);ui.label(label("Rust server monitor",18.,WHITE));ui.label(label("Optional. While Rust runs, query a selected server. Population is server-wide and does not indicate your party or connection.",14.,DIM));

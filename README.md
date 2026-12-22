@@ -12,14 +12,22 @@ Every ten seconds the app checks Steam's active App ID and running flags, reads 
 
 | Source | Available details |
 | --- | --- |
-| Any detected Steam app | Title, Steam artwork when available and optional elapsed time |
+| Any detected Steam app | Game title, square Steam icon when cached, optional timer and AFK |
+| Public Steam activity | Recognized menu, hub, lobby, in-game, solo, local multiplayer, online multiplayer, Sandbox, roleplay, PvE, PvP, co-op and optional server labels |
+| Garry's Mod | Steam activity such as Singleplayer - gm_construct (Sandbox) becomes In game · Solo · Sandbox · gm_construct |
 | Counter-Strike 2 | Map, mode, CT/T score and optional local K/D/A |
 | Dota 2 | Match phase, hero and Radiant/Dire score when supplied by GSI |
 | Rust | Basic activity plus an optional selected server's name, map and population |
 
-Steam Better RPC is the Discord application name. The game title appears in the details field. The timer starts when the app detects a game. Switching games resets it. Steam can also report tools or launchers. With multiple running apps, the client prefers Steam's current running App ID and otherwise uses the first running entry.
+The activity title is the game name. The subtitle reads **Better Steam RPC**. Discord controls the font sizes and final layout. Square icons come from Steam Community using the hash in the local library cache. If unavailable, the app omits the image instead of cropping a banner. The timer starts when the game is detected and resets on game changes. Steam can also report tools and launchers. The current running App ID takes priority.
 
-**Game library** lists local Steam manifests across installed libraries, refreshed once a minute. The bundled catalog provides fallback names. Games outside it also work. For games such as Garry's Mod and Geometry Dash, the app currently shows basic activity. It cannot infer server membership, party size, solo play or level progress from a Steam App ID.
+**Game library** lists local Steam manifests, refreshed once a minute. Games outside the bundled catalog also work.
+
+## Steam activity and AFK
+
+**Read public Steam activity** is enabled by default while sharing. The app reads your active account number from Steam and requests the corresponding public Steam Community mini-profile in English with each refresh. No login cookies or Web API key are needed. It checks the game identity before using recognized labels. Private, missing, delayed or unfamiliar activity may give incomplete results. The app never publishes the entire profile text. Game names alone cannot determine a match type, party size or server.
+
+Choose phase, session type, icon and server sharing in **Settings**. Map and mode switches are on **Overview**. Steam server names and AFK are off by default. Server names require a recognized explicit server label. The separate Rust monitor describes a selected server. AFK uses the Windows session's last input timestamp, with a threshold of 1–60 minutes (default 5). It cannot measure character movement and may miss controller input. No keystrokes or mouse positions are recorded.
 
 ## Game data and privacy
 

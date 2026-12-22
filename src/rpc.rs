@@ -28,8 +28,15 @@ impl Rpc {
                 3 => c.send(v, 4)?,
                 1 if v["nonce"] == nonce => {
                     if v["evt"] == "ERROR" {
+                        #[cfg(test)]
+                        eprintln!("Discord error: {}", v["data"]["message"]);
                         return Err("Discord rejected the activity".into());
                     }
+                    #[cfg(test)]
+                    println!(
+                        "Discord title {} details {} image {}",
+                        v["data"]["name"], v["data"]["details"], v["data"]["assets"]["large_image"]
+                    );
                     return Ok(());
                 }
                 _ => (),
@@ -48,15 +55,15 @@ pub fn payload(
     if id == 0 {
         return Value::Null;
     }
-    let mut v = json!({"type":0,"details":name.chars().take(128).collect::<String>()});
+    let mut v = json!({"type":0,"name":name.chars().take(128).collect::<String>(),"details":"Better Steam RPC"});
     if !fields.is_empty() {
         v["state"] = json!(fields.join(" · ").chars().take(128).collect::<String>())
     }
     if timer {
         v["timestamps"] = json!({"start":start})
     }
-    if art {
-        v["assets"] = json!({"large_image":format!("https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/{id}/header.jpg")})
+    if let Some(icon) = art.then(|| crate::steam::icon(id)).flatten() {
+        v["assets"] = json!({"large_image":icon,"large_text":name})
     }
     v
 }
@@ -64,7 +71,7 @@ pub fn payload(
 fn basic() {
     assert_eq!(
         payload(4000, "Garry's Mod", &[], 0, false, false),
-        json!({"type":0,"details":"Garry's Mod"})
+        json!({"type":0,"name":"Garry's Mod","details":"Better Steam RPC"})
     );
     assert!(payload(0, "", &[], 0, true, true).is_null());
 }
