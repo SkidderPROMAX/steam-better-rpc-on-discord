@@ -2,12 +2,16 @@ use std::{collections::BTreeMap, fs, path::PathBuf, time::Duration};
 use winreg::{enums::HKEY_CURRENT_USER, RegKey};
 
 pub type Library = BTreeMap<u32, (String, PathBuf)>;
-pub fn icon(id: u32) -> Option<String> {
+pub fn artwork(id: u32) -> Option<PathBuf> {
     let root: String = steam()?.get_value("SteamPath").ok()?;
-    let dir = PathBuf::from(root)
-        .join("appcache/librarycache")
-        .join(id.to_string());
-    let hash = fs::read_dir(dir)
+    Some(
+        PathBuf::from(root)
+            .join("appcache/librarycache")
+            .join(id.to_string()),
+    )
+}
+pub fn icon_hash(id: u32) -> Option<String> {
+    fs::read_dir(artwork(id)?)
         .ok()?
         .flatten()
         .filter_map(|f| {
@@ -16,7 +20,10 @@ pub fn icon(id: u32) -> Option<String> {
             (hash.len() == 40 && hash.bytes().all(|c| c.is_ascii_hexdigit()))
                 .then(|| hash.to_owned())
         })
-        .next()?;
+        .next()
+}
+pub fn icon(id: u32) -> Option<String> {
+    let hash = icon_hash(id)?;
     Some(format!(
         "https://shared.fastly.steamstatic.com/community_assets/images/apps/{id}/{hash}.jpg"
     ))

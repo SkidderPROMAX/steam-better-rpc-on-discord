@@ -1,10 +1,16 @@
-﻿# Steam Better RPC on Discord
+# Better Steam RPC
 
 [Download for Windows x64](https://github.com/SkidderPROMAX/steam-better-rpc-on-discord/releases/latest/download/SteamBetterRPC.exe) · [Release notes](https://github.com/SkidderPROMAX/steam-better-rpc-on-discord/releases/latest)
 
 Open Discord desktop and Steam, then run **SteamBetterRPC.exe**. Start a game and leave the app running. The app includes its Discord Application ID. No developer account, tokens, Python installation or API keys are required.
 
 **Overview** shows the last activity sent to Discord. Use the sharing switch to pause and the individual switches to choose which details appear. Preferences save locally. Discord's own activity sharing settings determine who sees your status. Closing this window disconnects this app. Games may also publish their own activity independently.
+
+## Overview
+
+The dark overview uses artwork from your own Steam library. The violet waveform identifies Better Steam RPC in the sidebar and on Windows. The game icon and banner change automatically with the active game. If Steam has no cached artwork, the app uses a built-in background.
+
+**Sharing** controls the map, game mode, timer, Steam server name and AFK status. **Discord Preview** shows a local approximation of your activity. The profile avatar is illustrative. Discord controls the final layout. Additional controls for scores, personal stats and the optional Rust server monitor are under **Settings**.
 
 ## What appears on Discord
 
