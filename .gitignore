@@ -1,6 +1,8 @@
-__pycache__/
-.venv/
-dist/
-build/
+﻿/target/
+/dist/
+/build/
 *.spec
-settings.json
+*.exe
+/settings.json
+/.venv/
+__pycache__/

@@ -1,0 +1,19 @@
+[package]
+name = "steam-better-rpc"
+version = "1.0.0"
+edition = "2021"
+
+[dependencies]
+eframe = { version = "0.31", default-features = false, features = ["glow","default_fonts"] }
+serde = {version="1",features=["derive"]}
+serde_json="1"
+winreg="0.55"
+tiny_http="0.12"
+getrandom="0.3"
+discord-rich-presence="0.2.5"
+ureq="2.12"
+
+[profile.release]
+strip=true
+opt-level=2
+
