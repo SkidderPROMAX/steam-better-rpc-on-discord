@@ -1,4 +1,5 @@
 #![cfg_attr(not(test), windows_subsystem = "windows")]
+mod catalog;
 mod gsi;
 mod presence;
 mod rpc;
@@ -78,7 +79,6 @@ fn worker(home: PathBuf, mut prefs: Settings, rx: Receiver<Settings>, tx: Sender
     let mut retry = HashMap::new();
     let mut monitor = None;
     let mut next_query = Instant::now();
-    let bundled: Value = serde_json::from_str(include_str!("../games.json")).unwrap();
     loop {
         let due = Instant::now() + Duration::from_secs(10);
         if Instant::now() >= refresh {
@@ -108,14 +108,9 @@ fn worker(home: PathBuf, mut prefs: Settings, rx: Receiver<Settings>, tx: Sender
             }
             let mut name = library.get(&id).map(|p| p.0.clone()).unwrap_or(local);
             if name.is_empty() {
-                let needle = id.to_string();
-                name = bundled["games"]
-                    .as_array()
-                    .unwrap()
-                    .iter()
-                    .find(|g| g["app_id"] == needle)
-                    .and_then(|g| g["name"].as_str())
-                    .map(str::to_owned)
+                name = catalog::GAMES
+                    .get(&id)
+                    .map(|g| g.name.clone())
                     .or_else(|| names.get(&id).cloned())
                     .unwrap_or_default();
                 if name.is_empty()

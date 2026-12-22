@@ -180,6 +180,8 @@ pub fn parse(id: u32, text: &str, p: &Settings) -> Vec<String> {
         };
         if let Some(s) = mode {
             out.push(s.to_string())
+        } else if let Some(s) = crate::catalog::mode(id, &format!("{lower} {extra}")) {
+            out.push(s.to_string())
         }
         for (word, label) in [
             ("pve", "PvE"),

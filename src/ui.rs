@@ -103,6 +103,17 @@ impl eframe::App for Window {
  for (id,name) in &v.games{if !name.to_lowercase().contains(&q)&&!id.to_string().contains(&q){continue}
  ui.horizontal(|ui|{ui.set_min_height(38.);ui.label(label(name,15.,if *id==v.id{MINT}else{WHITE}));ui.label(label(id.to_string(),12.,DIM));ui.with_layout(Layout::right_to_left(Align::Center),|ui|{ui.label(label(match id{730|570=>"Game State Integration",252490=>"Optional server monitor",4000=>"Steam profile + map",_=>"Steam activity"},13.,DIM));});});ui.separator();}
  if v.games.is_empty(){ui.label("No Steam manifests found yet.");}
+ ui.add_space(16.);
+ ui.label(label("Popular games · 200 automatic profiles",19.,WHITE));
+ ui.label(label("Sorted by peak concurrent players in this selection. No setup required.",13.,DIM));
+ let mut games:Vec<_>=catalog::GAMES.values().filter(|g|q.is_empty()||g.name.to_lowercase().contains(&q)||g.category.to_lowercase().contains(&q)||g.app_id.contains(&q)).collect();
+ games.sort_by_key(|g|std::cmp::Reverse(g.peak));
+ for g in games{
+ ui.horizontal(|ui|{
+ ui.label(label(&g.name,14.,WHITE));
+ ui.with_layout(Layout::right_to_left(Align::Center),|ui|{ui.label(label(g.peak.to_string(),13.,DIM));ui.label(label(&g.category,13.,MINT));});
+ });
+ }
  });},
  _=>{card().show(ui,|ui|{ui.set_width(ui.available_width());ui.label(label("Steam profile & activity",19.,WHITE));ui.add_space(10.);
  let p=&mut self.prefs;

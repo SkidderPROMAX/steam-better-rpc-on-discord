@@ -23,6 +23,12 @@ The activity title is the game name. The subtitle reads **Better Steam RPC**. Di
 
 **Game library** lists local Steam manifests, refreshed once a minute. Games outside the bundled catalog also work.
 
+## Automatic game profiles
+
+The [200-game catalog](GAMES.md) groups games into 26 categories. The app selects a profile using the active Steam App ID. You never need to select a game or genre. The library search is for browsing only.
+
+Steam profile text can identify a race, dungeon, practice session or other specific mode. The game and genre narrow the phrases to recognize. A category alone never sets a live activity. For example, Forza Horizon 5 can show Time Trial only when Steam reports that mode. Switch off Game mode on Overview to hide these details. Games without a catalog entry keep automatic detection and standard Steam activity parsing.
+
 ## Steam activity and AFK
 
 **Read public Steam activity** is enabled by default while sharing. The app reads your active account number from Steam and requests the corresponding public Steam Community mini-profile in English with each refresh. No login cookies or Web API key are needed. It checks the game identity before using recognized labels. Private, missing, delayed or unfamiliar activity may give incomplete results. The app never publishes the entire profile text. Game names alone cannot determine a match type, party size or server.
