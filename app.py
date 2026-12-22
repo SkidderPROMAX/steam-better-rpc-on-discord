@@ -33,12 +33,12 @@ class Engine:
         self.token = token_file.read_text('utf-8').strip()
         self.lock = threading.Lock()
         self.data, self.received, self.started = None, 0, time.time()
-        self.status = 'Configure un Application ID Discord.'
+        self.status = 'Configure a Discord Application ID.'
         self.stop = threading.Event()
         self.server = None
         self.gsi_data, self.gsi_received = None, 0
         self.catalog = Catalog()
-        self.diagnostic = 'Détection Steam en attente.'
+        self.diagnostic = 'Waiting for Steam detection.'
         self.discovered = {}
         self.refresh_steam = threading.Event()
 
@@ -80,7 +80,7 @@ class Engine:
         try:
             self.server = ThreadingHTTPServer(('127.0.0.1', PORT), Handler)
         except OSError as error:
-            self.status = f'GSI indisponible : {error}'
+            self.status = f'GSI unavailable: {error}'
             return
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
@@ -118,18 +118,18 @@ class Engine:
                         self.receive(self.catalog.resolve(app_id, name, gsi))
                         self.diagnostic = self.catalog.diagnosis(app_id, name, bool(gsi))
                         if len(games) > 1:
-                            self.diagnostic += f' · {len(games)} jeux actifs, plus petit App ID choisi'
+                            self.diagnostic += f' · {len(games)} running apps; lowest App ID selected'
                     else:
                         with self.lock:
                             self.data = None
-                        self.diagnostic = 'Aucun jeu signalé actif par Steam.'
+                        self.diagnostic = 'Steam reports no running games.'
                     with self.lock:
                         self.discovered = discovered
                     settings, data, started = self.snapshot()
                 elif settings['source'] == 'CS2':
-                    self.diagnostic = 'CS2 · source GSI manuelle (expiration : 40 s)'
+                    self.diagnostic = 'CS2 · manual GSI source (expires after 40 s)'
                 else:
-                    self.diagnostic = 'Rust · serveur suivi manuellement, présence du joueur non vérifiée'
+                    self.diagnostic = 'Rust · manually monitored server; player connection not verified'
                 if settings['source'] == 'Rust' and settings['enabled'] and time.monotonic() >= next_query:
                     next_query = time.monotonic() + 30
                     if settings['rust_host'].strip():
@@ -144,7 +144,7 @@ class Engine:
                         rpc.close()
                     rpc, client_id, previous = None, settings['client_id'], object()
                 if not client_id:
-                    self.status = 'Application ID Discord requis.'
+                    self.status = 'Discord Application ID required.'
                 elif time.monotonic() < next_publish:
                     pass
                 else:
@@ -161,9 +161,9 @@ class Engine:
                     if current != previous:
                         rpc.update(**current) if current else rpc.clear()
                         previous = current
-                    self.status = 'Discord connecté · ' + ('statut publié' if current else 'en attente de données')
+                    self.status = 'Discord connected · ' + ('activity published' if current else 'waiting for data')
             except Exception as error:
-                self.status = f'Connexion à vérifier : {str(error)[:150]}'
+                self.status = f'Check connection: {str(error)[:150]}'
                 if rpc:
                     try:
                         rpc.close()
@@ -196,8 +196,8 @@ class App(tk.Tk):
         outer = ttk.Frame(self, padding=28)
         outer.pack(fill='both', expand=True)
         ttk.Label(outer, text='STEAM BETTER RPC', font=('Segoe UI', 23, 'bold')).pack(anchor='w')
-        ttk.Label(outer, text='Ton jeu. Tes détails. Ton choix.', foreground='#9caeca').pack(anchor='w', pady=(0, 20))
-        for key, label in [('client_id', 'Application ID Discord'), ('rust_host', 'Rust : adresse du serveur à suivre'), ('rust_port', 'Rust : port UDP query (distinct du port de jeu)')]:
+        ttk.Label(outer, text='Your game. Your details. Your choice.', foreground='#9caeca').pack(anchor='w', pady=(0, 20))
+        for key, label in [('client_id', 'Discord Application ID'), ('rust_host', 'Rust: server address to monitor'), ('rust_port', 'Rust: UDP query port (not the game port)')]:
             row = ttk.Frame(outer)
             row.pack(fill='x', pady=4)
             ttk.Label(row, text=label, width=46).pack(side='left')
@@ -205,25 +205,25 @@ class App(tk.Tk):
             ttk.Entry(row, textvariable=self.vars[key]).pack(side='right', fill='x', expand=True)
         row = ttk.Frame(outer)
         row.pack(fill='x', pady=12)
-        ttk.Label(row, text='Source active', width=46).pack(side='left')
+        ttk.Label(row, text='Active source', width=46).pack(side='left')
         self.vars['source'] = tk.StringVar(value=self.engine.settings['source'])
         ttk.Combobox(row, textvariable=self.vars['source'], values=['Auto (Steam)', 'CS2', 'Rust'], state='readonly').pack(side='right', fill='x', expand=True)
         checks = ttk.Frame(outer)
         checks.pack(fill='x', pady=8)
-        labels = [('enabled', 'Publier sur Discord'), ('map', 'Carte'), ('mode', 'Mode de jeu'), ('score', 'Score CS2'), ('stats', 'Mes K/D/A CS2'), ('server', 'Nom du serveur Rust'), ('population', 'Population du serveur Rust'), ('timer', 'Durée du suivi'), ('lookup', 'Rechercher les noms manquants sur Steam')]
+        labels = [('enabled', 'Publish to Discord'), ('map', 'Map'), ('mode', 'Game mode'), ('score', 'CS2 score'), ('stats', 'My CS2 K/D/A'), ('server', 'Rust server name'), ('population', 'Rust server population'), ('timer', 'Tracking duration'), ('lookup', 'Look up missing names on Steam')]
         for index, (key, label) in enumerate(labels):
             self.vars[key] = tk.BooleanVar(value=self.engine.settings[key])
             ttk.Checkbutton(checks, text=label, variable=self.vars[key]).grid(row=index // 2, column=index % 2, sticky='w', padx=(0, 50), pady=5)
-        ttk.Label(outer, text='Auto : jeux signalés actifs par Steam. Détails disponibles selon le jeu.\nSolo / groupe : indisponible. Rust : suivi manuel d’un serveur.', foreground='#9caeca').pack(anchor='w', pady=12)
+        ttk.Label(outer, text='Auto: games reported as running by Steam. Details depend on the game.\nSolo / party: unavailable. Rust: manually monitored server.', foreground='#9caeca').pack(anchor='w', pady=12)
         buttons = ttk.Frame(outer)
         buttons.pack(fill='x')
-        ttk.Button(buttons, text='Enregistrer les réglages', command=self.save).pack(side='left')
-        ttk.Button(buttons, text='Installer GSI CS2…', command=self.install).pack(side='left', padx=10)
-        ttk.Button(buttons, text='Bibliothèque de jeux', command=self.library).pack(side='left')
+        ttk.Button(buttons, text='Save settings', command=self.save).pack(side='left')
+        ttk.Button(buttons, text='Install CS2 GSI...', command=self.install).pack(side='left', padx=10)
+        ttk.Button(buttons, text='Game library', command=self.library).pack(side='left')
         self.diagnostic = ttk.Label(outer, text='', foreground='#9caeca', wraplength=880)
         self.diagnostic.pack(anchor='w', pady=(16, 0))
-        ttk.Label(outer, text='APERÇU LOCAL', foreground='#92a6ce').pack(anchor='w', pady=(22, 6))
-        self.preview = ttk.Label(outer, text='En attente du jeu…', font=('Segoe UI', 12), wraplength=760)
+        ttk.Label(outer, text='LOCAL PREVIEW', foreground='#92a6ce').pack(anchor='w', pady=(22, 6))
+        self.preview = ttk.Label(outer, text='Waiting for a game...', font=('Segoe UI', 12), wraplength=760)
         self.preview.pack(anchor='w')
         self.status = ttk.Label(outer, text='', foreground='#8ebda3', wraplength=760)
         self.status.pack(anchor='w', pady=14)
@@ -236,13 +236,13 @@ class App(tk.Tk):
     def save(self):
         settings = {k: v.get() for k, v in self.vars.items()}
         if settings['client_id'] and not (settings['client_id'].isdigit() and 16 <= len(settings['client_id']) <= 22):
-            messagebox.showerror('Réglages', 'Application ID Discord invalide.')
+            messagebox.showerror('Settings', 'Invalid Discord Application ID.')
             return
         try:
             if not 1 <= int(settings['rust_port']) <= 65535:
                 raise ValueError()
         except ValueError:
-            messagebox.showerror('Réglages', 'Port query invalide.')
+            messagebox.showerror('Settings', 'Invalid query port.')
             return
         with self.engine.lock:
             if any(settings[k] != self.engine.settings[k] for k in ('source', 'rust_host', 'rust_port')):
@@ -252,20 +252,20 @@ class App(tk.Tk):
 
     def library(self):
         window = tk.Toplevel(self)
-        window.title('Bibliothèque RPC · intégrations disponibles')
+        window.title('RPC library · available integrations')
         window.geometry('870x580')
         panel = ttk.Frame(window, padding=18)
         panel.pack(fill='both', expand=True)
         count = ttk.Label(panel, text='', font=('Segoe UI', 12, 'bold'))
         count.pack(anchor='w')
-        ttk.Label(panel, text='Bibliothèque automatique Steam + intégrations connues. Sans adaptateur : nom et durée.').pack(anchor='w', pady=8)
-        ttk.Button(panel, text='Actualiser les jeux installés', command=self.engine.refresh_steam.set).pack(anchor='w')
+        ttk.Label(panel, text='Automatic Steam library + known integrations. Basic fallback: name and duration.').pack(anchor='w', pady=8)
+        ttk.Button(panel, text='Refresh installed games', command=self.engine.refresh_steam.set).pack(anchor='w')
         search = tk.StringVar()
         ttk.Entry(panel, textvariable=search).pack(fill='x', pady=8)
         table_frame = ttk.Frame(panel)
         table_frame.pack(fill='both', expand=True)
         table = ttk.Treeview(table_frame, columns=('game', 'id', 'adapter'), show='headings')
-        for key, title, width in [('game', 'Jeu', 260), ('id', 'App ID', 90), ('adapter', 'Données disponibles', 340)]:
+        for key, title, width in [('game', 'Game', 260), ('id', 'App ID', 90), ('adapter', 'Available information', 340)]:
             table.heading(key, text=title)
             table.column(key, width=width)
         scrollbar = ttk.Scrollbar(table_frame, orient='vertical', command=table.yview)
@@ -282,7 +282,7 @@ class App(tk.Tk):
                 return
             last_render = (query, entries)
             table.delete(*table.get_children())
-            count.configure(text=f'{len(entries)} jeux connus · découverte automatique sans limite de liste')
+            count.configure(text=f'{len(entries)} known games · automatic discovery beyond the bundled list')
             for entry in sorted(entries.values(), key=lambda e: e['name'].casefold()):
                 if query in entry['name'].casefold() or query in entry['app_id']:
                     table.insert('', 'end', values=(entry['name'], entry['app_id'], ADAPTERS[entry['adapter']][0]))
@@ -298,20 +298,20 @@ class App(tk.Tk):
         window.bind('<Destroy>', cancel_poll)
 
     def install(self):
-        folder = filedialog.askdirectory(title='Choisir Counter-Strike Global Offensive/game/csgo/cfg')
+        folder = filedialog.askdirectory(title='Select Counter-Strike Global Offensive/game/csgo/cfg')
         if not folder:
             return
         target = Path(folder) / 'gamestate_integration_steam_better_rpc.cfg'
-        if target.exists() and not messagebox.askyesno('GSI', 'Remplacer la configuration Steam Better RPC existante ?'):
+        if target.exists() and not messagebox.askyesno('GSI', 'Replace the existing Steam Better RPC configuration?'):
             return
         target.write_text('"Steam Better RPC"\n{\n' + f' "uri" "http://127.0.0.1:{PORT}"\n "timeout" "5.0"\n "buffer" "1.0"\n "throttle" "1.0"\n "heartbeat" "10.0"\n "auth" {{ "token" "{self.engine.token}" }}\n' + ' "data" { "provider" "1" "map" "1" "round" "1" "player_id" "1" "player_match_stats" "1" }\n}\n', encoding='utf-8')
-        messagebox.showinfo('GSI installé', 'Configuration écrite. Redémarre CS2 pour l’activer.')
+        messagebox.showinfo('GSI installed', 'Configuration saved. Restart CS2 to activate it.')
 
     def tick(self):
         settings, data, started = self.engine.snapshot()
         settings.update({k: v.get() for k, v in self.vars.items()})
         current = activity(data, settings, started)
-        self.preview.configure(text=(current['details'] + '\n' + current.get('state', '')) if current else 'Aucune activité publiée.')
+        self.preview.configure(text=(current['details'] + '\n' + current.get('state', '')) if current else 'No activity published.')
         self.status.configure(text=self.engine.status)
         self.diagnostic.configure(text=self.engine.diagnostic)
         self.after(1000, self.tick)

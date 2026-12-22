@@ -37,7 +37,7 @@ def cs2_data(payload):
         if isinstance(ct, int) and isinstance(t, int):
             result['score'] = f'CT {ct} : {t} T'
     else:
-        result['mode'] = 'Menu principal'
+        result['mode'] = 'Main menu'
     # Spectator data must never be presented as the local player's K/D/A.
     stats = p.get('match_stats', {})
     if p.get('steamid') and p.get('steamid') == provider.get('steamid') and all(k in stats for k in ('kills', 'deaths', 'assists')):
@@ -47,7 +47,7 @@ def cs2_data(payload):
 
 def parse_info(packet):
     if not packet.startswith(b'\xff\xff\xff\xffI'):
-        raise ValueError('Réponse A2S non prise en charge (fragmentée ou invalide).')
+        raise ValueError('Unsupported A2S response (fragmented or invalid).')
     pos = 6
     def string():
         nonlocal pos
@@ -58,9 +58,9 @@ def parse_info(packet):
     name, level, folder, game = [string() for _ in range(4)]
     app_id, players, maximum, bots = struct.unpack_from('<HBBB', packet, pos)
     if folder.lower() != 'rust' and app_id != 252490 % 65536:
-        raise ValueError('Ce serveur ne déclare pas Rust.')
-    return {'game': 'Rust · serveur suivi', 'server': name, 'map': level,
-            'population': f'{players}/{maximum} joueurs (serveur)'}
+        raise ValueError('This server does not report Rust.')
+    return {'game': 'Rust · monitored server', 'server': name, 'map': level,
+            'population': f'{players}/{maximum} players (server)'}
 
 
 def query_rust(host, port):

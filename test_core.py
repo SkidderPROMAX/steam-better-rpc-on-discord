@@ -33,7 +33,7 @@ class CoreTests(unittest.TestCase):
         packet = b'\xff\xff\xff\xffI\x11' + b'Test\0Procedural Map\0rust\0Rust\0' + struct.pack('<HBBB', 252490 % 65536, 20, 100, 0)
         data = parse_info(packet)
         self.assertEqual(data['server'], 'Test')
-        self.assertEqual(data['population'], '20/100 joueurs (serveur)')
+        self.assertEqual(data['population'], '20/100 players (server)')
         with self.assertRaises(ValueError):
             parse_info(b'\xfe\xff\xff\xff')
 
@@ -50,7 +50,7 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(catalog.resolve('730', '', gsi), gsi)
         self.assertNotIn('map', catalog.resolve('322170', '', gsi))
         self.assertNotIn('map', catalog.resolve('730', ''))
-        self.assertIn('en attente', catalog.diagnosis('730', ''))
+        self.assertIn('Waiting for', catalog.diagnosis('730', ''))
 
     def test_catalog_rejects_unsupported_adapter(self):
         from catalog import Catalog

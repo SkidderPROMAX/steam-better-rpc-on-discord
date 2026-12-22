@@ -3,8 +3,8 @@ import json
 from pathlib import Path
 
 ADAPTERS = {
-    'steam': ('Steam · statut de base', ('game', 'timer')),
-    'cs2_gsi': ('GSI CS2 · détails si configuré', ('game', 'timer', 'map', 'mode', 'score', 'stats')),
+    'steam': ('Steam · basic activity', ('game', 'timer')),
+    'cs2_gsi': ('CS2 GSI · details when configured', ('game', 'timer', 'map', 'mode', 'score', 'stats')),
 }
 
 
@@ -13,14 +13,14 @@ class Catalog:
         path = Path(path) if path else Path(__file__).with_name('games.json')
         content = json.loads(path.read_text(encoding='utf-8'))
         if content.get('version') != 1:
-            raise ValueError('Version du catalogue inconnue.')
+            raise ValueError('Unknown catalog version.')
         self.games = {}
         for game in content['games']:
             app_id = game['app_id']
             if not isinstance(app_id, str) or not app_id.isdigit() or app_id in self.games:
-                raise ValueError('App ID invalide ou dupliqué.')
+                raise ValueError('Invalid or duplicate App ID.')
             if game['adapter'] not in ADAPTERS or not isinstance(game['name'], str) or not game['name'].strip():
-                raise ValueError('Nom ou adaptateur invalide.')
+                raise ValueError('Invalid name or adapter.')
             self.games[app_id] = dict(game)
 
     def describe(self, app_id, detected_name=''):
@@ -50,5 +50,5 @@ class Catalog:
         entry = self.describe(app_id, detected_name)
         label = ADAPTERS[entry['adapter']][0]
         if entry['adapter'] == 'cs2_gsi':
-            label = 'GSI CS2 reçu' if has_gsi else 'GSI CS2 en attente · statut de base'
+            label = 'CS2 GSI received' if has_gsi else 'Waiting for CS2 GSI · basic activity'
         return f"{entry['name']} · App ID {app_id} · {label}"

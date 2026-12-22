@@ -9,14 +9,14 @@ import urllib.request
 
 def store_name(app_id):
     if not isinstance(app_id, str) or not app_id.isdigit():
-        raise ValueError('App ID invalide')
+        raise ValueError('Invalid App ID')
     request = urllib.request.Request(
         f'https://store.steampowered.com/api/appdetails?appids={app_id}&filters=basic',
         headers={'User-Agent': 'SteamBetterRPC/0.3'})
     with urllib.request.urlopen(request, timeout=3) as response:
         raw = response.read(1048577)
     if len(raw) > 1048576:
-        raise ValueError('Réponse Steam trop volumineuse')
+        raise ValueError('Steam response is too large')
     entry = json.loads(raw).get(app_id, {})
     if not entry.get('success'):
         return None
